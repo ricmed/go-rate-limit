@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis-rate-limiter
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - rate-limiter-network
+
+  app:
+    build: .
+    container_name: rate-limiter-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+    environment:
+      - REDIS_ADDR=redis:6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=0
+      - RATE_LIMIT_PER_IP=5
+      - RATE_LIMIT_PER_TOKEN=100
+      - BLOCK_DURATION_SECONDS=300
+      - REQUEST_WINDOW_SECONDS=1
+    networks:
+      - rate-limiter-network
+    volumes:
+      - ./.env:/app/.env
+
+volumes:
+  redis_data:
+
+networks:
+  rate-limiter-network:
+    driver: bridge
